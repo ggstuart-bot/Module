@@ -1,0 +1,88 @@
+{{- /*
+  find-file.html: turns the path written in a page (an image, a link or an
+  iframe address) into the address to put in the HTML, finding files that are
+  stored with the page, in a lecture's own folder, or in the site's assets.
+
+  Why: images, links and iframes all need the same lookup. It used to be
+  copied into render-image.html, render-link.html and shortcodes/iframe.html.
+  Now it lives here, so a fix is made once.
+
+  Call it with:
+    {{ partial "find-file.html" (dict "page" .Page "path" $destination) }}
+  Optional entries in the dict:
+    "index" true   "examples/flow" also finds "examples/flow/index.html" in the
+                   page's folder and its lecture's folder (used for iframes,
+                   where a folder means its index page)
+    "warn" "image" if nothing is found, print a build warning saying that an
+                   "image" (or "iframe", ...) is missing. Leave it out for
+                   links: most links point at pages, not at files.
+
+  Where it looks, in this order (the first match wins):
+  1. an address on another site (http://, https:// or //): returned as it is
+  2. the page's own folder (files next to its index.md)
+  3. the folder of the lecture the slide is kept in. A slide that lives in a
+     lecture's own folder (found by find-slide.html) is stored on the slide
+     page with .Store.Set "lecture", so we read it back with
+     .Page.Store.Get "lecture". A leading "./" is ignored.
+  4. the site's assets folder (assets/images/..., assets/examples/...)
+  5. otherwise the path is made relative to the site (relURL), exactly as
+     before. This is also where files in static/ and links to pages end up.
+
+  Result: the address as a string, ready for src="" or href="". Pass it
+  through safeURL where it is used.
+
+  HTML files: an .html file in a page's folder is treated by Hugo as a page,
+  not as a plain file, and a page resource has no address of its own. That
+  made an iframe of such a file show the home page. For these files we
+  publish a copy at the file's own path (the same way lecture/single.html
+  already does) and return that address.
+
+  Warnings have the id "theme-missing-file". To silence them, add this at the
+  top of the site's hugo.toml (above any [section]):
+    ignoreLogs = ['theme-missing-file']
+  No warning is given for "#anchors", mailto:, tel: and other schemes, for
+  addresses of pages, for files in static/, or for folders in assets/ that
+  contain an index.html (these are published as pages by the site's outputs).
+*/ -}}
+{{- $page := .page -}}
+{{- $path := .path -}}
+{{- $lecture := $page.Store.Get "lecture" -}}
+{{- $local := strings.TrimPrefix "./" $path -}}
+{{- $found := "" -}}
+
+{{- /* 2-4: look for a file; in the page and lecture folders also try "path/index.html" when asked */ -}}
+{{- $names := slice $path -}}
+{{- if .index }}{{ $names = $names | append (path.Join $path "index.html") }}{{ end -}}
+{{- $localNames := slice $local -}}
+{{- if .index }}{{ $localNames = $localNames | append (path.Join $local "index.html") }}{{ end -}}
+{{- range $names -}}{{- if not $found -}}{{- $found = $page.Resources.GetMatch . -}}{{- end -}}{{- end -}}
+{{- with $lecture -}}{{- range $localNames -}}{{- if not $found -}}{{- $found = $lecture.Resources.GetMatch . -}}{{- end -}}{{- end -}}{{- end -}}
+{{- if not $found -}}{{- $found = resources.GetMatch $path -}}{{- end -}}
+
+{{- $url := "" -}}
+{{- if or (hasPrefix $path "http://") (hasPrefix $path "https://") (hasPrefix $path "//") -}}
+  {{- $url = $path -}}
+{{- else if $found -}}
+  {{- if eq $found.ResourceType "page" -}}
+    {{- /* an .html file next to a page: publish it as written, at its own path */ -}}
+    {{- $url = ($found.Content | resources.FromString $found.Path).RelPermalink -}}
+  {{- else -}}
+    {{- $url = $found.RelPermalink -}}
+  {{- end -}}
+{{- else -}}
+  {{- $url = $path | relURL -}}
+  {{- with .warn -}}
+    {{- /* Only warn when a file was clearly expected: not for anchors, other schemes, pages, static files or HAHAHUGOSHORTCODE placeholders */ -}}
+    {{- $bare := index (split (index (split $path "#") 0) "?") 0 | strings.TrimPrefix "/" | strings.TrimSuffix "/" -}}
+    {{- $exists := or (eq $bare "") (hasPrefix $path "#") (hasPrefix $path "HAHAHUGOSHORTCODE") (findRE `^[a-zA-Z][a-zA-Z0-9+.-]*:` $path) (site.GetPage $bare) (os.FileExists (path.Join "static" $bare)) (resources.GetMatch (path.Join $bare "index.html")) (resources.GetMatch (strings.TrimPrefix "./" $bare)) -}}
+    {{- if and (not $exists) (os.FileExists "themes") -}}
+      {{- range os.ReadDir "themes" -}}{{- if os.FileExists (path.Join "themes" .Name "static" $bare) -}}{{- $exists = true -}}{{- end -}}{{- end -}}
+    {{- end -}}
+    {{- if not $exists -}}
+      {{- $source := $page.RelPermalink -}}
+      {{- with $page.File -}}{{- $source = path.Join "content" .Path -}}{{- end -}}
+      {{- warnidf "theme-missing-file" "%q uses the %s %q, but no such file was found (looked next to the page, in its lecture's folder and in assets/). It will show as broken." $source . $path -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $url -}}
