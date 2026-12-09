@@ -2,7 +2,7 @@
     <a href="{{.RelPermalink}}">    
         <h3 id="{{.Title | urlize}}-heading">{{ .Title | title }}</h3>
         <div>
-            {{ .Summary }}
+            {{ .Summary | replaceRE `(?i)</?a(\s[^<>"']*("[^"]*"|'[^']*')?)*\s*/?>` "" | safeHTML }}
         </div>
         <footer>
             <small>{{.Type}}</small>
