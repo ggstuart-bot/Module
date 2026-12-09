@@ -1,17 +1,5 @@
 {{- $alt := .PlainText | safeHTML -}}
-{{- $destination := .Destination -}}
-{{- $img := "" -}}
-
-{{- if or (hasPrefix $destination "http://") (hasPrefix $destination "https://") (hasPrefix $destination "//") -}}
-  {{- $img = $destination -}}
-{{- else if .Page.Resources.GetMatch $destination -}}
-  {{- $img = (.Page.Resources.GetMatch $destination).RelPermalink -}}
-{{- else if resources.GetMatch $destination -}}
-  {{- $img = (resources.GetMatch $destination).RelPermalink -}}
-{{- else -}}
-  {{- $img = $destination | relURL -}}
-{{- end -}}
-{{- $img = $img | safeURL -}}
+{{- $img := partial "find-file.html" (dict "page" .Page "path" .Destination "warn" "image") | safeURL -}}
 
 <img 
     src="{{ $img }}" 
@@ -19,4 +7,3 @@
     {{ with .Title }} title="{{ . }}" {{ end }} 
     loading="lazy" 
     decoding="async" />
-

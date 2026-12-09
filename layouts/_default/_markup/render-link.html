@@ -1,23 +1,5 @@
-{{- $destination := .Destination -}}
-{{- $href := "" -}}
-
-{{- /*
-  Leave these links exactly as written:
-  - full URLs (https://…, mailto:…, //…)
-  - links made with a shortcode, e.g. [text]({{< ref "page" >}}). Hugo runs
-    {{< >}} shortcodes after this hook, so here the link is still a
-    placeholder (HAHAHUGOSHORTCODE…) that Hugo swaps for the real URL later.
-*/ -}}
-{{- if or (findRE `^[a-zA-Z][a-zA-Z0-9+.-]*:` $destination) (hasPrefix $destination "//") (hasPrefix $destination "HAHAHUGOSHORTCODE") -}}
-    {{- $href = $destination -}}
-{{- else if .Page.Resources.GetMatch $destination -}}
-    {{- $href = (.Page.Resources.GetMatch $destination).RelPermalink -}}
-{{- else if resources.GetMatch $destination -}}
-    {{- $href = (resources.GetMatch $destination).RelPermalink -}}
-{{- else -}}
-    {{- $href = $destination | relURL -}}
-{{- end -}}
-{{- $href = $href | safeURL -}}
+{{- /* No "warn" here: most links point at pages, not at files */ -}}
+{{- $href := partial "find-file.html" (dict "page" .Page "path" .Destination) | safeURL -}}
 
 
 <a href="{{ $href }}" 
