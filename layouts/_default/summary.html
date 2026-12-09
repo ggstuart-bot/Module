@@ -2,7 +2,7 @@
     <a href="{{.RelPermalink}}">
         <h3 id="{{.Title | urlize}}-heading">{{ .Title | title }}</h3>
         <section>
-            {{ .Summary | replaceRE `(?i)</?a(\s[^<>"']*("[^"]*"|'[^']*')?)*\s*/?>` "" | safeHTML }}
+            {{ partial "strip-links.html" .Summary }}
         </section>
         <footer>
             <small>{{.Type}}</small>

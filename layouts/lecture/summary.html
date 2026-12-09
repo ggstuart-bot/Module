@@ -3,7 +3,7 @@
         <h3 id="{{.Title | urlize}}-heading">{{ .Title | title }}</h3>
         {{partial "logo.html"}}
         <div class="balanced">
-            {{ .Summary | replaceRE `(?i)</?a(\s[^<>"']*("[^"]*"|'[^']*')?)*\s*/?>` "" | safeHTML }}
+            {{ partial "strip-links.html" .Summary }}
         </div>
         <footer>
             <small>{{.Type}}</small>
