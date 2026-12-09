@@ -60,7 +60,10 @@
 {{- if not $found -}}{{- $found = resources.GetMatch $path -}}{{- end -}}
 
 {{- $url := "" -}}
-{{- if or (hasPrefix $path "http://") (hasPrefix $path "https://") (hasPrefix $path "//") -}}
+{{- /* 1: leave these exactly as written: full URLs (https://…, mailto:…, //…) and links
+     made with the ref shortcode, which are still a
+     HAHAHUGOSHORTCODE… placeholder here that Hugo swaps for the real URL later */ -}}
+{{- if or (findRE `^[a-zA-Z][a-zA-Z0-9+.-]*:` $path) (hasPrefix $path "//") (hasPrefix $path "HAHAHUGOSHORTCODE") -}}
   {{- $url = $path -}}
 {{- else if $found -}}
   {{- if eq $found.ResourceType "page" -}}
