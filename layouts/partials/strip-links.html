@@ -1,0 +1,28 @@
+{{- /*
+  strip-links.html: removes link tags (<a ...> and </a>) from a piece of HTML,
+  keeping the link text and any other markup (bold, italics, code, ...).
+
+  Why: summary cards on list pages are wrapped in a link to the page. If the
+  page's summary contains a link of its own, that is a link inside a link,
+  which HTML does not allow. Browsers close the card's link early, so parts of
+  the card can stop working as a link, and the inner link can pick up the
+  card's styling.
+
+  The pattern matches an opening or closing <a> tag:
+  - (?i)            ignores upper/lower case, so <A HREF="..."> is removed too
+  - </?a            "<a" or "</a"
+  - (?:\s[^>"']*(?:"[^"]*"|'[^']*')?)*
+                    then any number of attributes; a quoted value may contain
+                    ">" (e.g. title="a>b") and is skipped as a whole
+  - \s* then an optional "/" and the closing ">"
+  The \s (whitespace) after the "a" means tags that only start with "a" are
+  left alone: <abbr>, <article> and <aside>.
+
+  Usage:
+    {{ partial "strip-links.html" .Summary }}
+
+  The result is marked safe, so it is shown as formatted HTML, not as text.
+*/ -}}
+{{- $html := . -}}
+{{- $stripped := replaceRE `(?i)</?a(?:\s[^>"']*(?:"[^"]*"|'[^']*')?)*\s*/?>` "" $html -}}
+{{- return ($stripped | safeHTML) -}}
