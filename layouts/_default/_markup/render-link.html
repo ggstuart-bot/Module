@@ -1,16 +1,5 @@
-{{- $destination := .Destination -}}
-{{- $href := "" -}}
-
-{{- if or (hasPrefix $destination "http://") (hasPrefix $destination "https://") (hasPrefix $destination "//") -}}
-    {{- $href = $destination -}}
-{{- else if .Page.Resources.GetMatch $destination -}}
-    {{- $href = (.Page.Resources.GetMatch $destination).RelPermalink -}}
-{{- else if resources.GetMatch $destination -}}
-    {{- $href = (resources.GetMatch $destination).RelPermalink -}}
-{{- else -}}
-    {{- $href = $destination | relURL -}}
-{{- end -}}
-{{- $href = $href | safeURL -}}
+{{- /* No "warn" here: most links point at pages, not at files */ -}}
+{{- $href := partial "find-file.html" (dict "page" .Page "path" .Destination) | safeURL -}}
 
 
 <a href="{{ $href }}" 
