@@ -2,8 +2,8 @@
 {{- $uses := or .Params.mermaid (strings.Contains .RawContent "```mermaid") -}}
 {{- if not $uses -}}
   {{- range .Params.slides -}}
-    {{- /* TODO: use partial "find-slide.html" (dict "lecture" $ "ref" .) once Module PR #2 is merged. */ -}}
-    {{- with site.GetPage . -}}
+    {{- /* find-slide.html also finds slides kept in the lecture's own folder. */ -}}
+    {{- with partial "find-slide.html" (dict "lecture" $ "ref" .) -}}
       {{- if strings.Contains .RawContent "```mermaid" -}}{{- $uses = true -}}{{- end -}}
     {{- end -}}
   {{- end -}}
